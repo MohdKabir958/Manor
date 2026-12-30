@@ -34,11 +34,14 @@ class GalleryView extends StatelessWidget {
           breadcrumbs: const ['Home', 'Gallery'],
           backgroundImageUrl: photos.first.url,
           onBreadcrumbTap: (_) =>
-              Navigator.of(context).popUntil((route) => route.isFirst),
+              Navigator.of(context).pushNamedAndRemoveUntil(
+                ManorRoutes.home,
+                (_) => false,
+              ),
         ),
         Container(
           color: ManorColors.white,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 48),
+          padding: const EdgeInsets.fromLTRB(18, 48, 18, 40),
           child: Column(
             children: [
               const SectionHeading(
@@ -115,14 +118,18 @@ class _GalleryLightbox extends StatefulWidget {
 }
 
 class _GalleryLightboxState extends State<_GalleryLightbox> {
+  // Large virtual multiplier so both finger swiping and arrow taps loop infinitely
+  static const int _loopBase = 1000;
   late final PageController _pageController;
-  late int _currentIndex;
+  late int _virtualIndex;
+
+  int get _photoIndex => _virtualIndex % widget.photos.length;
 
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex;
-    _pageController = PageController(initialPage: widget.initialIndex);
+    _virtualIndex = (widget.photos.length * _loopBase) + widget.initialIndex;
+    _pageController = PageController(initialPage: _virtualIndex);
   }
 
   @override
@@ -131,20 +138,29 @@ class _GalleryLightboxState extends State<_GalleryLightbox> {
     super.dispose();
   }
 
+  void _stepPhoto(int delta) {
+    _pageController.animateToPage(
+      _virtualIndex + delta,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final photo = widget.photos[_currentIndex];
+    final photo = widget.photos[_photoIndex];
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Stack(
           children: [
+            // Infinite-loop swipeable viewer
             PageView.builder(
               controller: _pageController,
-              itemCount: widget.photos.length,
-              onPageChanged: (index) => setState(() => _currentIndex = index),
+              onPageChanged: (index) => setState(() => _virtualIndex = index),
               itemBuilder: (context, index) {
+                final item = widget.photos[index % widget.photos.length];
                 return InteractiveViewer(
                   minScale: 1,
                   maxScale: 4,
@@ -152,7 +168,7 @@ class _GalleryLightboxState extends State<_GalleryLightbox> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: ManorNetworkImage(
-                        url: widget.photos[index].url,
+                        url: item.url,
                         fit: BoxFit.contain,
                       ),
                     ),
@@ -160,11 +176,14 @@ class _GalleryLightboxState extends State<_GalleryLightbox> {
                 );
               },
             ),
+
+            // Close button (top-right)
             Positioned(
               top: 10,
               right: 12,
               child: IconButton(
                 onPressed: () => Navigator.of(context).pop(),
+                tooltip: 'Close',
                 icon: const Icon(
                   Icons.close_rounded,
                   color: ManorColors.white,
@@ -172,9 +191,39 @@ class _GalleryLightboxState extends State<_GalleryLightbox> {
                 ),
               ),
             ),
+
+            // Left Previous Arrow (<)
             Positioned(
-              left: 20,
-              right: 20,
+              left: 10,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: _LightboxArrowButton(
+                  icon: Icons.chevron_left_rounded,
+                  tooltip: 'Previous photo',
+                  onTap: () => _stepPhoto(-1),
+                ),
+              ),
+            ),
+
+            // Right Next Arrow (>)
+            Positioned(
+              right: 10,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: _LightboxArrowButton(
+                  icon: Icons.chevron_right_rounded,
+                  tooltip: 'Next photo',
+                  onTap: () => _stepPhoto(1),
+                ),
+              ),
+            ),
+
+            // Caption & counter
+            Positioned(
+              left: 24,
+              right: 24,
               bottom: 24,
               child: Column(
                 children: [
@@ -188,7 +237,7 @@ class _GalleryLightboxState extends State<_GalleryLightbox> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '${_currentIndex + 1} / ${widget.photos.length}',
+                    '${_photoIndex + 1} / ${widget.photos.length}',
                     style: ManorTypography.body(
                       fontSize: 13,
                       color: Colors.white70,
@@ -199,6 +248,40 @@ class _GalleryLightboxState extends State<_GalleryLightbox> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LightboxArrowButton extends StatelessWidget {
+  const _LightboxArrowButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.black.withValues(alpha: 0.48),
+        shape: CircleBorder(
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.35)),
+        ),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(icon, color: ManorColors.white, size: 28),
+          ),
         ),
       ),
     );
