@@ -67,7 +67,6 @@ class _ContactViewState extends State<ContactView> {
   Widget build(BuildContext context) {
     return ManorShell(
       currentRoute: ManorRoutes.contact,
-      showBackButton: true,
       children: [
         SubpageHeroBanner(
           title: 'Contact Us',

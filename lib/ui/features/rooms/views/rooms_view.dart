@@ -13,7 +13,6 @@ class RoomsView extends StatelessWidget {
   Widget build(BuildContext context) {
     return ManorShell(
       currentRoute: ManorRoutes.rooms,
-      showBackButton: true,
       children: [
         SubpageHeroBanner(
           title: 'Rooms',

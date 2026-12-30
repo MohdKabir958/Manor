@@ -26,7 +26,8 @@ class _HomeViewState extends State<HomeView> {
   }
 
   void _scrollBelowHero() {
-    final target = MediaQuery.of(context).size.height.clamp(580.0, 760.0);
+    final screenHeight = MediaQuery.of(context).size.height;
+    final target = (screenHeight - 72).clamp(500.0, 680.0);
     _scrollController.animateTo(
       target,
       duration: const Duration(milliseconds: 600),
@@ -48,8 +49,10 @@ class _HomeViewState extends State<HomeView> {
   @override
   Widget build(BuildContext context) {
     final reviews = ManorRepository.instance.reviews;
-    final heroHeight = MediaQuery.of(context).size.height.clamp(600.0, 780.0);
-    final latestBlogs = ManorRepository.blogPosts.take(3).toList();
+    final screenHeight = MediaQuery.of(context).size.height;
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+    // Account for the persistent bottom navigation bar so "Scroll Down" sits cleanly above it
+    final heroHeight = (screenHeight - 65 - bottomInset).clamp(620.0, 760.0);
 
     return ManorShell(
       currentRoute: ManorRoutes.home,
@@ -85,8 +88,9 @@ class _HomeViewState extends State<HomeView> {
                 ),
               ),
               SafeArea(
+                bottom: false,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -317,38 +321,6 @@ class _HomeViewState extends State<HomeView> {
             ],
           ),
         ),
-
-        // 6. Our Blogs Section (#FAF5F2)
-        Container(
-          color: ManorColors.creamBg,
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 68),
-          child: Column(
-            children: [
-              const SectionHeading(
-                eyebrow: 'Our Blogs',
-                title: 'Get More Update For\nMahogany Manor',
-                centered: true,
-                titleSize: 34,
-              ),
-              const SizedBox(height: 32),
-              for (final post in latestBlogs) ...[
-                _HomeBlogCard(
-                  post: post,
-                  onTap: () => Navigator.of(context).pushNamed(
-                    ManorRoutes.blogDetail,
-                    arguments: post,
-                  ),
-                ),
-                const SizedBox(height: 28),
-              ],
-              const SizedBox(height: 6),
-              ManorButton(
-                label: 'View All Blogs',
-                onPressed: () => Navigator.of(context).pushNamed(ManorRoutes.blog),
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }
@@ -433,93 +405,6 @@ class _AmenityDarkCard extends StatelessWidget {
               fontSize: 14.5,
               color: ManorColors.footerMuted,
               height: 1.7,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HomeBlogCard extends StatelessWidget {
-  const _HomeBlogCard({
-    required this.post,
-    required this.onTap,
-  });
-
-  final ManorBlogPost post;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ClipRect(
-            child: AspectRatio(
-              aspectRatio: 16 / 10,
-              child: ManorNetworkImage(
-                url: post.imageUrl,
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-          Transform.translate(
-            offset: const Offset(0, -34),
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 14),
-              padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
-              decoration: const BoxDecoration(
-                color: ManorColors.white,
-                boxShadow: ManorShadows.softCard,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                    color: ManorColors.primaryTint,
-                    child: Text(
-                      post.dateLabel.toUpperCase(),
-                      style: ManorTypography.body(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: ManorColors.primary,
-                        height: 1.1,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    post.title,
-                    style: ManorTypography.heading(
-                      fontSize: 24,
-                      color: ManorColors.headingDark,
-                      height: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: ManorColors.border),
-                      ),
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 18,
-                        color: ManorColors.primary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
             ),
           ),
         ],

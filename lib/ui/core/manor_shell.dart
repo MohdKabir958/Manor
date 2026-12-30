@@ -7,22 +7,22 @@ import 'manor_widgets.dart';
 class ManorRoutes {
   ManorRoutes._();
 
+  static const String splash = '/splash';
   static const String home = '/';
   static const String about = '/about-us';
   static const String rooms = '/rooms';
   static const String categoryRooms = '/category';
   static const String roomDetail = '/room-detail';
   static const String gallery = '/gallery';
-  static const String blog = '/blog';
-  static const String blogDetail = '/blog-detail';
   static const String reviews = '/allreviews';
   static const String contact = '/contact-us';
   static const String privacy = '/privacy-policy';
   static const String terms = '/terms-conditions';
 }
 
-/// Shared shell replicating the mmanor.ca header, right-side mobile drawer,
-/// floating "Go To Top" indicator, and footer.
+/// Shared app shell featuring a clean sticky top header (no hamburger),
+/// a persistent 5-tab Dark Navy bottom navigation bar, floating "Go To Top"
+/// indicator, and the Mahogany Manor footer.
 class ManorShell extends StatefulWidget {
   const ManorShell({
     super.key,
@@ -42,11 +42,49 @@ class ManorShell extends StatefulWidget {
 }
 
 class _ManorShellState extends State<ManorShell> {
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late final ScrollController _scrollController;
   bool _ownsController = false;
   bool _isScrolled = false;
   bool _showGoToTop = false;
+
+  static const List<({String label, String route, IconData icon, IconData activeIcon})>
+      _navTabs = [
+    (
+      label: 'Home',
+      route: ManorRoutes.home,
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+    ),
+    (
+      label: 'About',
+      route: ManorRoutes.about,
+      icon: Icons.info_outline_rounded,
+      activeIcon: Icons.info_rounded,
+    ),
+    (
+      label: 'Rooms',
+      route: ManorRoutes.rooms,
+      icon: Icons.bed_outlined,
+      activeIcon: Icons.bed_rounded,
+    ),
+    (
+      label: 'Gallery',
+      route: ManorRoutes.gallery,
+      icon: Icons.photo_library_outlined,
+      activeIcon: Icons.photo_library_rounded,
+    ),
+    (
+      label: 'Contact',
+      route: ManorRoutes.contact,
+      icon: Icons.mail_outline_rounded,
+      activeIcon: Icons.mail_rounded,
+    ),
+  ];
+
+  int get _selectedIndex {
+    final idx = _navTabs.indexWhere((tab) => tab.route == widget.currentRoute);
+    return idx >= 0 ? idx : 0;
+  }
 
   @override
   void initState() {
@@ -82,16 +120,19 @@ class _ManorShellState extends State<ManorShell> {
   }
 
   void _navigate(String route) {
-    Navigator.of(context).popUntil((r) => r.isFirst);
-    if (route != ManorRoutes.home) {
-      Navigator.of(context).pushNamed(route);
+    if (route == widget.currentRoute && !widget.showBackButton) {
+      _scrollToTop();
+      return;
     }
-  }
-
-  void _navigateFromDrawer(String route) {
-    Navigator.of(context).pop(); // close drawer
-    if (route == widget.currentRoute) return;
-    _navigate(route);
+    final nav = Navigator.of(context);
+    if (route == ManorRoutes.home) {
+      nav.pushNamedAndRemoveUntil(ManorRoutes.home, (_) => false);
+    } else {
+      nav.pushNamedAndRemoveUntil(
+        route,
+        (r) => r.settings.name == ManorRoutes.home,
+      );
+    }
   }
 
   void _scrollToTop() {
@@ -109,13 +150,7 @@ class _ManorShellState extends State<ManorShell> {
     final topPadding = MediaQuery.of(context).padding.top;
 
     return Scaffold(
-      key: _scaffoldKey,
       backgroundColor: ManorColors.white,
-      drawerScrimColor: ManorColors.drawerScrim,
-      endDrawer: _ManorMobileDrawer(
-        currentRoute: widget.currentRoute,
-        onNavigate: _navigateFromDrawer,
-      ),
       body: Stack(
         children: [
           SingleChildScrollView(
@@ -129,7 +164,7 @@ class _ManorShellState extends State<ManorShell> {
             ),
           ),
 
-          // Transparent top bar -> sticky #252638 header on scroll
+          // Transparent top bar -> sticky #252638 header on scroll (no hamburger)
           Positioned(
             top: 0,
             left: 0,
@@ -163,30 +198,30 @@ class _ManorShellState extends State<ManorShell> {
                     ),
                   ),
                   IconButton(
-                    onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
+                    onPressed: () => launchManorUrl(ManorRepository.phoneDial),
                     icon: const Icon(
-                      Icons.menu_rounded,
+                      Icons.phone_outlined,
                       color: ManorColors.white,
-                      size: 30,
+                      size: 23,
                     ),
-                    tooltip: 'Open Menu',
+                    tooltip: 'Call ${ManorRepository.phoneDisplay}',
                   ),
                 ],
               ),
             ),
           ),
 
-          // Floating vertical "Go To Top" indicator matching the website
+          // Floating vertical "Go To Top" indicator positioned above bottom nav bar
           if (_showGoToTop)
             Positioned(
-              right: 8,
-              bottom: 36,
+              right: 10,
+              bottom: 20,
               child: GestureDetector(
                 onTap: _scrollToTop,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
                   decoration: BoxDecoration(
-                    color: ManorColors.darkBg.withValues(alpha: 0.9),
+                    color: ManorColors.darkBg.withValues(alpha: 0.92),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: ManorColors.whiteSubtle),
                   ),
@@ -217,130 +252,96 @@ class _ManorShellState extends State<ManorShell> {
             ),
         ],
       ),
+      bottomNavigationBar: _ManorBottomNavBar(
+        tabs: _navTabs,
+        selectedIndex: _selectedIndex,
+        onTap: (index) => _navigate(_navTabs[index].route),
+      ),
     );
   }
 }
 
-class _ManorMobileDrawer extends StatelessWidget {
-  const _ManorMobileDrawer({
-    required this.currentRoute,
-    required this.onNavigate,
+class _ManorBottomNavBar extends StatelessWidget {
+  const _ManorBottomNavBar({
+    required this.tabs,
+    required this.selectedIndex,
+    required this.onTap,
   });
 
-  final String currentRoute;
-  final ValueChanged<String> onNavigate;
-
-  static const List<({String label, String route})> _items = [
-    (label: 'Home', route: ManorRoutes.home),
-    (label: 'About us', route: ManorRoutes.about),
-    (label: 'Rooms', route: ManorRoutes.rooms),
-    (label: 'Gallery', route: ManorRoutes.gallery),
-    (label: 'Blog', route: ManorRoutes.blog),
-    (label: 'Contact', route: ManorRoutes.contact),
-  ];
+  final List<({String label, String route, IconData icon, IconData activeIcon})>
+      tabs;
+  final int selectedIndex;
+  final ValueChanged<int> onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Drawer(
-      width: 300,
-      backgroundColor: ManorColors.drawerBg,
-      shape: const RoundedRectangleBorder(),
+    return Container(
+      decoration: const BoxDecoration(
+        color: ManorColors.darkBg,
+        border: Border(
+          top: BorderSide(color: ManorColors.whiteDivider, width: 1),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x28000000),
+            blurRadius: 12,
+            offset: Offset(0, -2),
+          ),
+        ],
+      ),
       child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 18, 12, 18),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      ManorRepository.brandName,
-                      style: ManorTypography.logo(fontSize: 32),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded, color: ManorColors.white),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(color: ManorColors.whiteDivider, height: 1),
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.zero,
-                children: [
-                  for (final item in _items)
-                    Container(
-                      decoration: const BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(color: ManorColors.whiteDivider),
+        top: false,
+        child: SizedBox(
+          height: 64,
+          child: Row(
+            children: List.generate(tabs.length, (index) {
+              final tab = tabs[index];
+              final isSelected = index == selectedIndex;
+              final color =
+                  isSelected ? ManorColors.primary : ManorColors.footerMuted;
+
+              return Expanded(
+                child: InkWell(
+                  onTap: () => onTap(index),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: isSelected ? 22 : 0,
+                        height: 2.5,
+                        margin: const EdgeInsets.only(bottom: 5),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? ManorColors.primary
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 22,
-                          vertical: 4,
-                        ),
-                        title: Text(
-                          item.label.toUpperCase(),
-                          style: ManorTypography.button(
-                            fontSize: 13.5,
-                            color: currentRoute == item.route
-                                ? ManorColors.primary
-                                : ManorColors.white,
-                            fontWeight: currentRoute == item.route
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                          ),
-                        ),
-                        trailing: currentRoute == item.route
-                            ? const Icon(
-                                Icons.circle,
-                                size: 8,
-                                color: ManorColors.primary,
-                              )
-                            : null,
-                        onTap: () => onNavigate(item.route),
+                      Icon(
+                        isSelected ? tab.activeIcon : tab.icon,
+                        size: 22,
+                        color: color,
                       ),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.all(22),
-                    child: ManorButton(
-                      label: 'Book Your Stay',
-                      isPill: true,
-                      fullWidth: true,
-                      onPressed: () => onNavigate(ManorRoutes.contact),
-                    ),
+                      const SizedBox(height: 3),
+                      Text(
+                        tab.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ManorTypography.body(
+                          fontSize: 11,
+                          fontWeight:
+                              isSelected ? FontWeight.w600 : FontWeight.w400,
+                          color: color,
+                          height: 1.1,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 8, 22, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    ManorRepository.phoneDisplay,
-                    style: ManorTypography.body(
-                      fontSize: 13.5,
-                      color: ManorColors.footerMuted,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    ManorRepository.email,
-                    style: ManorTypography.body(
-                      fontSize: 13,
-                      color: ManorColors.footerMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+                ),
+              );
+            }),
+          ),
         ),
       ),
     );
@@ -404,9 +405,18 @@ class ManorFooter extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              _FooterLink(label: 'About Us', onTap: () => onNavigate(ManorRoutes.about)),
-              _FooterLink(label: 'Rooms', onTap: () => onNavigate(ManorRoutes.rooms)),
-              _FooterLink(label: 'Gallery', onTap: () => onNavigate(ManorRoutes.gallery)),
+              _FooterLink(
+                label: 'About Us',
+                onTap: () => onNavigate(ManorRoutes.about),
+              ),
+              _FooterLink(
+                label: 'Rooms',
+                onTap: () => onNavigate(ManorRoutes.rooms),
+              ),
+              _FooterLink(
+                label: 'Gallery',
+                onTap: () => onNavigate(ManorRoutes.gallery),
+              ),
               _FooterLink(
                 label: 'Contact Us',
                 onTap: () => onNavigate(ManorRoutes.contact),

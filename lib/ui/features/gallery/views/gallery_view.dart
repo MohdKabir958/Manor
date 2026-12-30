@@ -28,7 +28,6 @@ class GalleryView extends StatelessWidget {
 
     return ManorShell(
       currentRoute: ManorRoutes.gallery,
-      showBackButton: true,
       children: [
         SubpageHeroBanner(
           title: 'Gallery',

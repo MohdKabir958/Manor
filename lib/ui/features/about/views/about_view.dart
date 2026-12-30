@@ -14,14 +14,16 @@ class AboutView extends StatelessWidget {
 
     return ManorShell(
       currentRoute: ManorRoutes.about,
-      showBackButton: true,
       children: [
         SubpageHeroBanner(
           title: 'About Us',
           breadcrumbs: const ['Home', 'About Us'],
           backgroundImageUrl: ManorRepository.heroImageUrl,
           onBreadcrumbTap: (_) =>
-              Navigator.of(context).popUntil((route) => route.isFirst),
+              Navigator.of(context).pushNamedAndRemoveUntil(
+                ManorRoutes.home,
+                (_) => false,
+              ),
         ),
         Container(
           color: ManorColors.white,
@@ -51,33 +53,10 @@ class AboutView extends StatelessWidget {
                 style: ManorTypography.body(fontSize: 15.5, height: 1.8),
               ),
               const SizedBox(height: 24),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  ManorButton(
-                    label: 'Explore Rooms',
-                    onPressed: () =>
-                        Navigator.of(context).pushNamed(ManorRoutes.rooms),
-                  ),
-                  OutlinedButton(
-                    onPressed: () =>
-                        Navigator.of(context).pushNamed(ManorRoutes.blog),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: ManorColors.primary,
-                      side: const BorderSide(color: ManorColors.primary),
-                      shape: const RoundedRectangleBorder(),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 22,
-                        vertical: 15,
-                      ),
-                    ),
-                    child: Text(
-                      'READ OUR BLOG',
-                      style: ManorTypography.button(color: ManorColors.primary),
-                    ),
-                  ),
-                ],
+              ManorButton(
+                label: 'Explore Rooms',
+                onPressed: () =>
+                    Navigator.of(context).pushNamed(ManorRoutes.rooms),
               ),
             ],
           ),
